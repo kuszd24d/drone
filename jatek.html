@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone & FPV Tudáspróba</title>
+    <style>
+        :root {
+            --primary-color: #00d2ff;
+            --secondary-color: #3a7bd5;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #ffffff;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 210, 255, 0.4);
+        }
+
+        .question-container {
+            display: none; /* Hidden by default */
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.3s;
+        }
+
+        .option-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color);
+            border-color: var(--correct-color);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color);
+            border-color: var(--wrong-color);
+        }
+
+        .progress {
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #aaa;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .result-container {
+            display: none; /* Hidden by default */
+        }
+
+        .score-display {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <h1>🚁 Drone & FPV Tudáspróba</h1>
+            <p>Vajon mennyire értesz a drónokhoz és az FPV repüléshez? <br>15 kérdés vár rád, a sorrend minden alkalommal más!</p>
+            <button class="btn" onclick="startGame()">Kezdés</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="question-container">
+            <div class="progress">
+                <span>Kérdés: <span id="current-q">1</span> / 15</span>
+                <span>Pont: <span id="current-score">0</span></span>
+            </div>
+            <div class="question-text" id="question">Kérdés szövege ide kerül...</div>
+            <div class="options-grid" id="options">
+                <!-- Options will be injected here by JS -->
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="result-container">
+            <h1>Eredmény</h1>
+            <p>Az eredményed:</p>
+            <div class="score-display"><span id="score">0</span> / 15</div>
+            <p id="feedback-text"></p>
+            <button class="btn" onclick="restartGame()">Újra</button>
+        </div>
+    </div>
+
+    <script>
+        // 15 Kérdés a drónok és FPV világából
+        const questions = [
+            {
+                question: "Mit jelent az FPV rövidítés?",
+                options: ["First Person View", "Fast Pilot Vehicle", "Flying Photo Vision", "Future Plane View"],
+                answer: 0
+            },
+            {
+                question: "Milyen frekvencián működik a legtöbb FPV drón videójele?",
+                options: ["2.4 GHz", "5.8 GHz", "900 MHz", "10 GHz"],
+                answer: 1
+            },
+            {
+                question: "Mi a 'VTX' funkciója egy FPV drónon?",
+                options: ["Video Transmitter (Videóadó)", "Voltage Tester (Feszültségmérő)", "Vertical Takeoff (Függőleges felszállás)", "Visual Tracking (Követés)"],
+                answer: 0
+            },
+            {
+                question: "Milyen típusú akkumulátort használnak a legtöbb FPV drónban?",
+                options: ["LiFe (Lítium-foszfát)", "LiPo (Lítium-polimer)", "NiMH (Nikkel-fémhidrid)", "Alkalikus"],
+                answer: 1
+            },
+            {
+                question: "Mi a 'Betaflight'?",
+                options: ["Egy drón gyártó neve", "Egy nyílt forráskódú repülésvezérlő szoftver", "Egy FPV szemüveg márkája", "Egy repülési szabályzat"],
+                answer: 1
+            },
+            {
+                question: "Mit jelent az 'OSD' a drónokon?",
+                options: ["On-Screen Display (Képernyőn megjelenített adatok)", "Over Speed Detection", "Optical Sensor Device", "Onboard Safety Data"],
+                answer: 0
+            },
+            {
+                question: "Melyik komponens felelős a motorok sebességének szabályozásáért?",
+                options: ["Flight Controller", "ESC (Electronic Speed Controller)", "Gimbal", "VTX"],
+                answer: 1
+            },
+            {
+                question: "Mi a 'Gimbal' feladata?",
+                options: ["A drón motorjainak hűtése", "A kamera stabilizálása", "A videójelek erősítése", "Az akkumulátor védelme"],
+                answer: 1
+            },
+            {
+                question: "Milyen szabály vonatkozik a drónok repülési magasságára az EU-ban (Open kategória)?",
+                options: ["Max 50 méter", "Max 120 méter", "Max 300 méter", "Nincs korlát"],
+                answer: 1
+            },
+            {
+                question: "Mi a 'Black Box' (Fekete doboz) a drónoknál?",
+                options: ["A drón váza", "A repülésvezérlő és az adatok rögzítése", "A távirányító", "A kamera lencséje"],
+                answer: 1
+            },
+            {
+                question: "Milyen típusú repülést jelenti az 'Acro' mód?",
+                options: ["Automata repülés", "Manuális, nem stabilizált repülés", "Földi követés", "Videó rögzítés"],
+                answer: 1
+            },
+            {
+                question: "Mi a 'Propeller' (Hajtómű) feladata?",
+                options: ["A drón vezérlése", "A levegőben tartás és a mozgás előidézése", "Az akkumulátor töltése", "A fények bekapcsolása"],
+                answer: 1
+            },
+            {
+                question: "Milyen csatlakozót használnak gyakran a drónok akkumulátorainál?",
+                options: ["USB-C", "XT60", "HDMI", "RJ45"],
+                answer: 1
+            },
+            {
+                question: "Mit jelent az 'RTF'?",
+                options: ["Ready To Fly (Készen áll a repülésre)", "Remote To Fly", "Real Time Flight", "Return To Field"],
+                answer: 0
+            },
+            {
+                question: "Mi a 'Goggles' (FPV szemüveg) fő funkciója?",
+                options: ["A drón távolságmérése", "Az első személy nézet (FPV) megjelenítése", "A drón távirányítása", "A videó minőségének javítása"],
+                answer: 1
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let shuffledQuestions = [];
+
+        // DOM elemek
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const currentQEl = document.getElementById('current-q');
+        const currentScoreEl = document.getElementById('current-score');
+        const scoreEl = document.getElementById('score');
+        const feedbackText = document.getElementById('feedback-text');
+
+        // Fisher-Yates shuffling algoritmus a kérdések keverésére
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            resultScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            
+            // Másolatot készítünk a kérdésekről és keverjük őket
+            shuffledQuestions = shuffleArray([...questions]);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionEl.innerText = currentQuestion.question;
+            currentQEl.innerText = currentQuestionIndex + 1;
+            currentScoreEl.innerText = score;
+            optionsEl.innerHTML = '';
+
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn');
+                button.addEventListener('click', () => selectAnswer(index));
+                optionsEl.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedIndex) {
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            const buttons = optionsEl.querySelectorAll('.option-btn');
+
+            // Disable all buttons to prevent double clicking
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === currentQuestion.answer) {
+                buttons[selectedIndex].classList.add('correct');
+                score++;
+            } else {
+                buttons[selectedIndex].classList.add('wrong');
+                // Highlight the correct answer
+                buttons[currentQuestion.answer].classList.add('correct');
+            }
+
+            // Wait 1.5 seconds then go to next question
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < shuffledQuestions.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function showResults() {
+            gameScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            scoreEl.innerText = score;
+
+            if (score === 15) {
+                feedbackText.innerText = "Tökéletes! Te egy igazi FPV szakértő vagy! 🏆";
+            } else if (score >= 12) {
+                feedbackText.innerText = "Kiváló! Nagyon jól értesz a témához. 👍";
+            } else if (score >= 8) {
+                feedbackText.innerText = "Jól teljesítettél! Jó tudásod van. 📚";
+            } else {
+                feedbackText.innerText = "Sajnos kevés volt. Próbáld újra és tanulj a drónokról! 🚁";
+            }
+        }
+
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
